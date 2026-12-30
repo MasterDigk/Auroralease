@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Auroralease — Playable Prototype 0.3</title>
+<style>
+:root{--glass:rgba(20,16,43,.86);--line:#bba9e966;--ink:#f8f1ff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151128;color:var(--ink);font-family:system-ui,-apple-system,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+.panel{position:fixed;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(9px);border-radius:13px;box-shadow:0 6px 24px #0006}
+#top{left:10px;top:10px;padding:9px 12px;font-size:12px;min-width:180px}#top b{font-size:15px;letter-spacing:.5px}
+#objective{right:10px;top:10px;padding:9px 11px;text-align:right;font-size:11px;max-width:190px}
+#status{left:50%;top:10px;transform:translateX(-50%);padding:8px 12px;font-size:12px;font-weight:800;white-space:nowrap}
+#hud{left:10px;bottom:10px;padding:9px 11px;min-width:205px;font-size:11px}
+#hpbar,#mpbar{height:8px;background:#352943;border-radius:9px;overflow:hidden;margin:4px 0}#hp{height:100%;width:100%;background:#78e6b5}#mp{height:100%;width:100%;background:#79cfff}
+#controls{position:fixed;inset:0;pointer-events:none}
+#stick{position:absolute;left:18px;bottom:22px;width:116px;height:116px;border-radius:50%;background:#d9caff22;border:2px solid #e8dfff66;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#d9caffaa;border:2px solid #fff}
+#buttons{position:absolute;right:12px;bottom:18px;display:flex;gap:7px;align-items:end;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width: min(58vw,390px)}
+.action{width:58px;height:58px;border-radius:50%;border:2px solid #ffffff88;background:#362653dd;color:white;font-weight:900;font-size:12px;box-shadow:0 4px 14px #0006;touch-action:none}
+.action.big{width:68px;height:68px;background:#7655aadd}
+#hint{position:fixed;left:50%;bottom:145px;transform:translateX(-50%);font-size:10px;color:#eee3ff99;text-align:center;pointer-events:none}
+#overlay{position:fixed;inset:0;background:#090717cc;display:flex;align-items:center;justify-content:center;padding:22px}
+#card{max-width:390px;width:100%;background:#211a3b;border:1px solid #c8aaff77;border-radius:20px;padding:22px;text-align:center;box-shadow:0 15px 60px #0009}
+#card h1{margin:0 0 6px;font-size:24px}#card p{font-size:13px;line-height:1.55;color:#d9cfea}
+#start{border:0;border-radius:12px;padding:13px 24px;background:#b69aff;color:#211532;font-size:16px;font-weight:900}
+#overlay.hidden{display:none}
+@media(max-width:520px){#buttons{max-width:62vw;gap:5px;bottom:14px;right:8px}.action{width:48px;height:48px;font-size:10px}.action.big{width:58px;height:58px}#stick{width:104px;height:104px;left:10px;bottom:14px}#nub{left:29px;top:29px;width:42px;height:42px}#hint{bottom:126px;font-size:9px}#hud{min-width:178px;font-size:10px;bottom:8px;left:8px}#top{font-size:10px;min-width:145px}#objective{font-size:10px;max-width:145px}}
+@media(min-width:800px){#stick{width:126px;height:126px}#nub{left:38px;top:38px}#hint{bottom:10px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="top" class="panel"><b>✦ AURORALEASE</b><div>CRYSTAL ARENA · PLAYABLE 0.3</div><div id="score">ทีมแสง 0 — 0 ทีมเงา</div><div id="economy">ทอง 300 · EXP 0</div></div>
+<div id="status" class="panel">กำลังสร้างสนาม…</div>
+<div id="objective" class="panel">เป้าหมาย<br><b id="goal">ทำลายป้อมชั้นนอก</b><br><span>ป้อมต้องถูกทำลายตามลำดับ</span></div>
+<div id="hud" class="panel">
+ <b>PURI · Mage / Control</b>
+ <div id="hpbar"><div id="hp"></div></div><div id="hptext">HP 500 / 500</div>
+ <div id="mpbar"><div id="mp"></div></div><div id="mptext">Mana 300 / 300</div>
+ <div>เลเวล <b id="level">1</b> · โจมตี <b id="atk">42</b></div>
+ <div>Q Sneeze Puff: <b id="qcd">พร้อม</b></div>
+</div>
+<div id="controls">
+ <div id="stick"><div id="nub"></div></div>
+ <div id="buttons"><button class="action" id="recall">กลับฐาน</button><button class="action" id="attack">โจมตี</button><button class="action" id="skill2">E<br>แยกร่าง</button><button class="action" id="ultimate">R<br>เขมือบ</button><button class="action big" id="skill">Q<br>ฟองลม</button></div>
+</div>
+<div id="hint">ลากจอยเพื่อเดิน · โจมตีเป้าหมายใกล้สุด · Q ฟองผลัก · E แยกร่างลวง · R เขมือบ</div>
+<div id="overlay"><div id="card"><h1>✦ Crystal Arena</h1><p>สนามทดลอง Auroralease 3v3<br>คุณควบคุม Puri โดยตรง · ฮีโร่ทีมละ 3 คน<br>ครีปตัวเล็กกว่าและมีสีแยกจากฮีโร่<br><br>ทำลายป้อมทีมเงาตามลำดับ แล้วบุกทำลายผลึกฐานเพื่อชนะ</p><button id="start">เข้าสู่สนาม</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=s=>document.querySelector(s), host=$('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x17132b);scene.fog=new THREE.Fog(0x17132b,38,90);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,150);camera.position.set(-12,30,24);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9e1ff,0x33213f,2));
+const sun=new THREE.DirectionalLight(0xffe7ff,2.2);sun.position.set(-8,20,12);sun.castShadow=true;scene.add(sun);
+const mat=(c,r=.75,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const blue=mat(0x68dfff,.35,.15), red=mat(0xff719e,.35,.15), gold=mat(0xffd77a,.3,.25), groundMat=mat(0x332b4c), laneMat=mat(0x76618b), leaf=mat(0x31534f);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(62,40),groundMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const lane=new THREE.Mesh(new THREE.PlaneGeometry(58,8),laneMat);lane.rotation.x=-Math.PI/2;lane.position.y=.025;scene.add(lane);
+for(let i=0;i<36;i++){let x=(Math.random()-.5)*56,z=(Math.random()-.5)*35;if(Math.abs(z)<5)continue;let tree=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,1.2,7),mat(0x67485d));trunk.position.y=.6;tree.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(.8+Math.random()*.4,9,8),leaf);crown.position.y=1.55;tree.add(crown);tree.position.set(x,0,z);scene.add(tree)}
+for(let i=0;i<11;i++){const c=new THREE.Mesh(new THREE.OctahedronGeometry(.55),new THREE.MeshStandardMaterial({color:i%2?0x8b79ff:0xff91d7,emissive:i%2?0x4030aa:0x8b285c,emissiveIntensity:.5}));c.position.set(-27+i*5.4,.75,i%2?8:-8);c.scale.y=1.8;scene.add(c)}
+const units=[],structures=[],shots=[];let player,level=1,xp=0,goldCount=300,kills=0,deaths=0,elapsed=0,wave=0,ended=false,started=false,skillCD=0,skill2CD=0,ultCD=0,attackCD=0,mana=300,recallCD=0;
+const towerLayer=[0,1,2];
+function bar(g,color){const bg=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.14),new THREE.MeshBasicMaterial({color:0x20172e,side:THREE.DoubleSide}));bg.position.y=2.35;g.add(bg);const fg=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.09),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));fg.position.set(0,2.35,.02);g.add(fg);return{bg,fg}}
+function makePuri(x,z){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(.78,20,16),new THREE.MeshStandardMaterial({color:0xb58aff,roughness:.25,metalness:.08}));body.scale.set(1.15,.9,1);body.position.y=.82;body.castShadow=true;g.add(body);const belly=new THREE.Mesh(new THREE.SphereGeometry(.43,16,12),mat(0xe7d6ff,.25));belly.position.set(0,.72,.56);g.add(belly);for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,8),mat(0x9c73e8));ear.position.set(side*.48,1.58,0);ear.rotation.z=side*-.35;g.add(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat(0x241a3b));eye.position.set(side*.22,1.03,.68);g.add(eye)}const ring=new THREE.Mesh(new THREE.RingGeometry(.92,1.12,40),new THREE.MeshBasicMaterial({color:0x9ff7ff,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.06;g.add(ring);const crown=new THREE.Mesh(new THREE.TorusGeometry(.55,.055,8,24),new THREE.MeshBasicMaterial({color:0xf7eaff,emissive:0x6d42aa}));crown.position.y=2.05;g.add(crown);g.position.set(x,0,z);scene.add(g);return g}
+function makeUnit(team,type,x,z){let g;if(type==='hero'&&team===1)g=makePuri(x,z);else{g=new THREE.Group();const hero=type==='hero',r=hero?.62:.25;const body=new THREE.Mesh(hero?new THREE.CapsuleGeometry(.42,.72,5,10):new THREE.SphereGeometry(.32,10,8),team===1?blue:red);body.position.y=hero?.82:.38;body.scale.set(hero?1:1.05,hero?1:0.9,hero?1:1);body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(hero?.3:.19,12,10),hero?gold:mat(0xffe7bd));head.position.y=hero?1.55:.78;g.add(head);if(hero){const crest=new THREE.Mesh(new THREE.ConeGeometry(.22,.48,5),team===1?gold:mat(0xffb0d0));crest.position.set(0,2.02,0);g.add(crest);const weapon=new THREE.Mesh(new THREE.BoxGeometry(.12,.8,.12),team===1?gold:mat(0xffd2e4));weapon.position.set(.58,1.0,.1);weapon.rotation.z=-.45;g.add(weapon)}else{const pack=new THREE.Mesh(new THREE.SphereGeometry(.17,8,8),gold);pack.position.set(0,.42,-.25);g.add(pack)}g.position.set(x,0,z);scene.add(g)}
+ const max=type==='hero'?520: type==='minion'?115:1;const u={team,type,g,hp:max,max,damage:type==='hero'?32:type==='minion'?15:0,speed:type==='hero'?5.4:2.8,range:type==='hero'?2.2:1.3,cd:0,dead:false,respawn:0,bar:bar(g,team===1?0x77eaff:0xff82aa),target:null};units.push(u);return u}
+function makeStructure(team,layer,x,core=false){const g=new THREE.Group();const h=core?2.5:1.8;const base=new THREE.Mesh(new THREE.CylinderGeometry(core?1.25:.85,core?1.5:1,h,9),team===1?blue:red);base.position.y=h/2;g.add(base);const gem=new THREE.Mesh(new THREE.OctahedronGeometry(core?1.1:.78),new THREE.MeshStandardMaterial({color:team===1?0x67e5ff:0xff659b,emissive:team===1?0x126c9a:0x94123e,emissiveIntensity:.8}));gem.position.y=h+.55;gem.scale.y=1.5;g.add(gem);g.position.set(x,0,0);scene.add(g);const s={team,layer,g,hp:core?1100:650,max:core?1100:650,core,dead:false,cd:0,bar:bar(g,team===1?0x75eaff:0xff80a7)};structures.push(s);return s}
+const towers={1:[],2:[]};for(let team of [1,2]){for(let i=0;i<3;i++)towers[team].push(makeStructure(team,i,team===1?[-12,-18,-24][i]:[12,18,24][i]));}
+const cores={1:makeStructure(1,3,-28,true),2:makeStructure(2,3,28,true)};
+player=makeUnit(1,'hero',-15,0);makeUnit(1,'hero',-17,-2.4);makeUnit(1,'hero',-17,2.4);makeUnit(2,'hero',15,0);makeUnit(2,'hero',17,-2.4);makeUnit(2,'hero',17,2.4);
+function activeTower(team){return towers[team].find(t=>!t.dead)||cores[team]}
+function nearest(u,range=Infinity,allowStructures=true){let best=null,d=range;for(const v of units){if(v===u||v.dead||v.type==='decoy'&&v.life<=0||v.team===u.team)continue;const n=u.g.position.distanceTo(v.g.position);if(n<d){d=n;best=v}}if(allowStructures){for(const s of structures){if(s.dead||s.team===u.team)continue;if(!s.core&&s!==activeTower(s.team))continue;const n=u.g.position.distanceTo(s.g.position);if(n<d){d=n;best=s}}}return best}
+function damage(target,amount,by){if(!target||target.dead)return;target.hp-=amount;flash(target);if(target.hp<=0)die(target,by)}
+function flash(t){const m=t.g?.children?.[0]?.material;if(m?.emissive){m.emissive.setHex(0xffffff);setTimeout(()=>m.emissive.setHex(0x222222),80)}}
+function die(t,by){if(t.dead)return;t.dead=true;t.g.visible=false;t.bar.bg.visible=t.bar.fg.visible=false;if(t.type==='hero'){t.respawn=9+Math.floor(elapsed/180)*4;if(t===player){deaths++;goldCount=Math.max(0,goldCount-Math.ceil(goldCount*.08));$('#status').textContent='Puri ถูกกำจัด · รอเกิดใหม่';}}else if(t.type==='minion'){if(by?.team===1){goldCount+=35;xp+=28;if(xp>=100){xp-=100;level=Math.min(15,level+1);player.max+=35;player.hp=Math.min(player.max,player.hp+player.max*.25);player.damage+=3}}}else if(t.core){finish(t.team===2?'ชนะแล้ว!':'พ่ายแพ้');}}
+function finish(msg){ended=true;$('#overlay').classList.remove('hidden');$('#card').innerHTML=`<h1>${msg}</h1><p>Crystal Arena · Prototype 0.3<br>เวลา ${Math.floor(elapsed/60)}:${String(Math.floor(elapsed%60)).padStart(2,'0')} · เลเวล ${level} · กำจัด ${kills} · ตาย ${deaths}</p><button id="start">เล่นอีกครั้ง</button>`;$('#start').onclick=()=>location.reload()}
+function updateBars(){for(const o of [...units,...structures])if(!o.dead){const ratio=Math.max(0,o.hp/o.max);o.bar.fg.scale.x=ratio;o.bar.fg.position.x=-.76*(1-ratio);o.bar.bg.lookAt(camera.position);o.bar.fg.lookAt(camera.position)}}
+function hit(u,t){if(!t||u.cd>0)return;damage(t,u.damage,u);u.cd=u.type==='hero'?.8:1.05;const m=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:u.team===1?0xa4f5ff:0xffa1c2}));m.position.copy(u.g.position).add(new THREE.Vector3(0,1,0));scene.add(m);shots.push({m,target:t,life:.45})}
+function moveAndFight(u,dt){if(u.dead)return;u.cd=Math.max(0,u.cd-dt);const target=nearest(u,u.type==='hero'?13:8);if(!target){u.g.position.x+= (u.team===1?1:-1)*u.speed*dt*.6;return}const p=u.g.position,q=target.g.position,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>u.range){p.x+=dx/d*u.speed*dt;p.z+=dz/d*u.speed*dt;u.g.rotation.y=Math.atan2(dx,dz)}else hit(u,target)}
+function attack(){if(ended||player.dead||attackCD>0)return;const t=nearest(player,3.2);if(t){damage(t,player.damage,player);attackCD=.55}}
+function cast(){if(ended||player.dead||skillCD>0||mana<55)return;skillCD=7;mana-=55;const p=player.g.position;for(const u of units)if(!u.dead&&u.team===2&&u.g.position.distanceTo(p)<5.2){damage(u,105,player);u.slow=1.4}const t=nearest(player,5.2);if(t&&structures.includes(t))damage(t,65,player);const pulse=new THREE.Mesh(new THREE.TorusGeometry(5.1,.13,8,48),new THREE.MeshBasicMaterial({color:0xa4f4ff,transparent:true,opacity:.9}));pulse.rotation.x=Math.PI/2;pulse.position.set(p.x,.15,p.z);scene.add(pulse);setTimeout(()=>scene.remove(pulse),280)}
+function castSplit(){if(ended||player.dead||skill2CD>0||mana<45)return;skill2CD=11;mana-=45;const decoy=makeUnit(1,'hero',player.g.position.x,player.g.position.z);decoy.type='decoy';decoy.hp=1;decoy.max=1;decoy.damage=0;decoy.speed=0;decoy.g.scale.setScalar(.82);decoy.g.traverse(o=>{if(o.material&&o.material.color)o.material=o.material.clone(),o.material.transparent=true,o.material.opacity=.48});decoy.life=3.5;decoy.bar.bg.visible=decoy.bar.fg.visible=false;$('#status').textContent='Puri แยกร่างลวง · 3.5 วินาที';}
+function castUltimate(){if(ended||player.dead||ultCD>0||mana<110)return;ultCD=24;mana-=110;const p=player.g.position;let hitCount=0;for(const u of units){if(!u.dead&&u.team===2&&u.type!=='decoy'&&u.g.position.distanceTo(p)<6.5){damage(u,175,player);u.slow=2;hitCount++}}for(const s of structures){if(!s.dead&&s.team===2&&!s.core&&s===activeTower(2)&&s.g.position.distanceTo(p)<5)damage(s,110,player)}const pulse=new THREE.Mesh(new THREE.TorusGeometry(6.4,.28,10,56),new THREE.MeshBasicMaterial({color:0xffd77a,transparent:true,opacity:.95}));pulse.rotation.x=Math.PI/2;pulse.position.set(p.x,.18,p.z);scene.add(pulse);setTimeout(()=>scene.remove(pulse),450);$('#status').textContent=`Belly Burp! กระทบ ${hitCount} เป้าหมาย`;}
+function recall(){if(ended||player.dead||recallCD>0)return;$('#status').textContent='กำลังร่าย Recall…';let timer=2.5;const tick=()=>{if(ended||player.dead)return;if(timer<=0){player.g.position.set(-26,0,0);player.hp=Math.min(player.max,player.hp+player.max*.55);mana=300;recallCD=35;$('#status').textContent='กลับถึงฐานแล้ว';return}timer-=.05;setTimeout(tick,50)};tick()}
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();attack()}if(e.key.toLowerCase()==='q')cast();if(e.key.toLowerCase()==='e')castSplit();if(e.key.toLowerCase()==='r')castUltimate()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let stick={x:0,y:0,active:false,pointer:null};const base=$('#stick'),nub=$('#nub');function stickMove(e){const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=42;if(len>max){dx=dx/len*max;dy=dy/len*max}stick.x=dx/max;stick.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}base.addEventListener('pointerdown',e=>{stick.active=true;stick.pointer=e.pointerId;base.setPointerCapture(e.pointerId);stickMove(e)});base.addEventListener('pointermove',e=>{if(stick.active&&e.pointerId===stick.pointer)stickMove(e)});function release(){stick.active=false;stick.x=stick.y=0;nub.style.transform=''}base.addEventListener('pointerup',release);base.addEventListener('pointercancel',release);
+$('#attack').onclick=attack;$('#skill').onclick=cast;$('#skill2').onclick=castSplit;$('#ultimate').onclick=castUltimate;$('#recall').onclick=recall;
+function hud(){const pct=Math.max(0,player.hp/player.max*100);$('#hp').style.width=pct+'%';$('#hptext').textContent=`HP ${Math.ceil(player.hp)} / ${player.max}`;$('#mp').style.width=mana/300*100+'%';$('#mptext').textContent=`Mana ${Math.ceil(mana)} / 300`;$(''.length?'#none':'#level').textContent=level;$('#atk').textContent=player.damage;$('#qcd').textContent=skillCD>0?skillCD.toFixed(1)+' วิ':'พร้อม';$('#skill2').textContent=skill2CD>0?'E '+skill2CD.toFixed(0):'E แยกร่าง';$('#ultimate').textContent=ultCD>0?'R '+ultCD.toFixed(0):'R เขมือบ';$('#economy').textContent=`ทอง ${goldCount} · EXP ${xp}/100` ;$('#score').textContent=`ทีมแสง ${kills} — ${units.filter(u=>u.team===2&&u.type==='hero'&&u.dead).length} ทีมเงา`;const t=activeTower(2);$('#goal').textContent=t.core?'ทำลายผลึกฐานทีมเงา':`ทำลายป้อมชั้น ${towers[2].indexOf(t)+1}`;}
+let last=performance.now(),waveTimer=0;
+function update(dt){if(!started||ended)return;elapsed+=dt;skillCD=Math.max(0,skillCD-dt);skill2CD=Math.max(0,skill2CD-dt);ultCD=Math.max(0,ultCD-dt);attackCD=Math.max(0,attackCD-dt);recallCD=Math.max(0,recallCD-dt);mana=Math.min(300,mana+dt*5);
+if(!player.dead){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y;if(dx||dz){let n=Math.hypot(dx,dz);player.g.position.x+=dx/n*player.speed*dt;player.g.position.z+=dz/n*player.speed*dt;player.g.rotation.y=Math.atan2(dx,dz)}player.g.position.x=THREE.MathUtils.clamp(player.g.position.x,-29,29);player.g.position.z=THREE.MathUtils.clamp(player.g.position.z,-17,17)}
+for(const u of units){if(u.type==='decoy'&&!u.dead){u.life-=dt;if(u.life<=0){u.dead=true;u.g.visible=false;u.bar.bg.visible=u.bar.fg.visible=false}continue}if(u.dead){u.respawn-=dt;if(u.respawn<=0){u.dead=false;u.hp=u.max;u.g.visible=true;u.g.position.set(u.team===1?-17:17,u===player?0:0,u===player?0:(Math.random()-.5)*4)}continue}if(u===player)continue;moveAndFight(u,dt)}
+for(const s of structures){if(s.dead)continue;s.cd-=dt;if(s.cd<=0){const enemy=units.filter(u=>!u.dead&&u.team!==s.team&&u.g.position.distanceTo(s.g.position)<7).sort((a,b)=>a.g.position.distanceTo(s.g.position)-b.g.position.distanceTo(s.g.position))[0];if(enemy){damage(enemy,22,s);s.cd=1.2}}}
+waveTimer+=dt;if(waveTimer>=18){waveTimer=0;for(let i=0;i<3;i++){makeUnit(1,'minion',-20-i,(i-1)*1.3);makeUnit(2,'minion',20+i,(i-1)*1.3)}}
+for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.m.position.lerp(s.target.g.position.clone().add(new THREE.Vector3(0,1,0)),Math.min(1,dt*9));if(s.life<=0||s.target.dead){scene.remove(s.m);shots.splice(i,1)}}
+updateBars();camera.position.x=player.g.position.x*.28;camera.position.z=player.g.position.z+24;camera.lookAt(player.g.position.x*.28,0,player.g.position.z);hud();
+}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;update(dt);renderer.render(scene,camera)}requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+$('#start').onclick=()=>{$('#overlay').classList.add('hidden');started=true;$('#status').textContent='สนามเริ่มแล้ว · ดันเลนไปยังป้อมทีมเงา'};
+hud();
+</script>
+</body></html>
